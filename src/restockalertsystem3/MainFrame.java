@@ -591,7 +591,7 @@ public class MainFrame extends JFrame {
    
         StringBuilder metrics = new StringBuilder();
         metrics.append("╔═══════════════════════════════════════════════════════════════════════╗\n");
-        metrics.append("║ SUPPLIER PERFORMANCE SUMMARY                                           ║\n");
+        metrics.append("║ SUPPLIER PERFORMANCE SUMMARY                                          ║\n");
         metrics.append("╠═══════════════════════════════════════════════════════════════════════╣\n\n");
    
         // Overall statistics
