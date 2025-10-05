@@ -1347,20 +1347,31 @@ private JPanel createSupplierCardsPanel() {
             
             Supplier supplier = new Supplier(name, phone, email, address);
             
-            // FIX: Save supplier to database
             SupplierDAO supplierDAO = new SupplierDAO();
+            
+            // Debug: Print before adding
+            System.out.println("Attempting to add supplier: " + name);
+            
             if (supplierDAO.addSupplier(supplier)) {
+                // CRITICAL FIX: Reload ALL suppliers from database
                 suppliers = (ArrayList<Supplier>) supplierDAO.getAllSuppliers();
-                updateDisplay();
-                refreshSupplierPanel(); // Refresh the supplier UI
                 
-                JOptionPane.showMessageDialog(this, "Supplier added successfully!");
+                // Debug: Print after reloading
+                System.out.println("Total suppliers after reload: " + suppliers.size());
+                
+                updateDisplay();
+                refreshSupplierPanel();
+                
+                JOptionPane.showMessageDialog(this, 
+                    "Supplier added successfully!\nTotal suppliers: " + suppliers.size());
             } else {
                 JOptionPane.showMessageDialog(this, "Error saving supplier to database!");
             }
             
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage(), "Input Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage(), 
+                "Input Error", JOptionPane.ERROR_MESSAGE);
+            ex.printStackTrace();
         }
     }
 }
