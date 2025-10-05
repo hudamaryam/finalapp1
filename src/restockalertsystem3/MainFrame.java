@@ -1367,7 +1367,7 @@ public class MainFrame extends JFrame {
         }
     }
    
-    private void editSupplier() {
+   private void editSupplier() {
         if (suppliers.isEmpty()) {
             JOptionPane.showMessageDialog(this, "No suppliers available!");
             return;
@@ -1384,8 +1384,75 @@ public class MainFrame extends JFrame {
                 .findFirst().orElse(null);
        
             if (supplier != null) {
-                editSupplierDirect(supplier);
+                JTextField phoneField = new JTextField(supplier.getPhone(), 15);
+                JTextField emailField = new JTextField(supplier.getEmail(), 15);
+                JTextField addressField = new JTextField(supplier.getAddress(), 15);
+                JCheckBox activeCheckbox = new JCheckBox("Active", supplier.isActive());
+   
+                JPanel panel = new JPanel(new GridLayout(4, 2, 5, 5));
+                panel.add(new JLabel("Phone:"));
+                panel.add(phoneField);
+                panel.add(new JLabel("Email:"));
+                panel.add(emailField);
+                panel.add(new JLabel("Address:"));
+                panel.add(addressField);
+                panel.add(new JLabel("Status:"));
+                panel.add(activeCheckbox);
+   
+                int result = JOptionPane.showConfirmDialog(this, panel,
+                    "Edit Supplier: " + supplier.getName(), JOptionPane.OK_CANCEL_OPTION);
+   
+                if (result == JOptionPane.OK_OPTION) {
+                    try {
+                        supplier.setPhone(phoneField.getText().trim());
+                        supplier.setEmail(emailField.getText().trim());
+                        supplier.setAddress(addressField.getText().trim());
+                        supplier.setActive(activeCheckbox.isSelected());
+           
+                        SupplierDAO supplierDAO = new SupplierDAO();
+                        if (supplierDAO.updateSupplier(supplier)) {
+                            suppliers = (ArrayList<Supplier>) supplierDAO.getAllSuppliers();
+                            updateDisplay();
+                            refreshSupplierPanel();
+                            JOptionPane.showMessageDialog(this, "Supplier updated successfully!");
+                        } else {
+                            JOptionPane.showMessageDialog(this, "Error updating supplier in database!");
+                        }
+                    } catch (Exception ex) {
+                        JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage(), "Update Error", JOptionPane.ERROR_MESSAGE);
+                    }
+                }
             }
+        }
+    }
+
+    private void addSampleData() {
+        ProductDAO productDAO = new ProductDAO();
+        SupplierDAO supplierDAO = new SupplierDAO();
+        OrderDAO orderDAO = new OrderDAO();
+   
+        try {
+            products = (ArrayList<Product>) productDAO.getAllProducts();
+            suppliers = (ArrayList<Supplier>) supplierDAO.getAllSuppliers();
+            orders = (ArrayList<Order>) orderDAO.getAllOrders();
+   
+            if (products.isEmpty() || suppliers.isEmpty()) {
+                Product p1 = new Product("MacBook Pro", 15, 5, 2499.99, "Electronics");
+                Product p2 = new Product("Wireless Mouse", 50, 10, 79.99, "Electronics");
+                if (productDAO.addProduct(p1)) products.add(p1);
+                if (productDAO.addProduct(p2)) products.add(p2);
+   
+                Supplier s1 = new Supplier("Tech Supplies Inc.", "555-0101", "contact@techsupplies.com", "123 Tech Lane");
+                Supplier s2 = new Supplier("Gadget World", "555-0102", "info@gadgetworld.com", "456 Gadget Road");
+                if (supplierDAO.addSupplier(s1)) suppliers.add(s1);
+                if (supplierDAO.addSupplier(s2)) suppliers.add(s2);
+   
+                suppliers = (ArrayList<Supplier>) supplierDAO.getAllSuppliers();
+                products = (ArrayList<Product>) productDAO.getAllProducts();
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error loading sample data: " + e.getMessage(),
+                "Database Error", JOptionPane.ERROR_MESSAGE);
         }
     }
    
@@ -1423,20 +1490,20 @@ public class MainFrame extends JFrame {
         }
     }
    
-    private void addSampleData() {
-        ProductDAO productDAO = new ProductDAO();
-        SupplierDAO supplierDAO = new SupplierDAO();
-        OrderDAO orderDAO = new OrderDAO();
-   
-        products = (ArrayList<Product>) productDAO.getAllProducts();
-        suppliers = (ArrayList<Supplier>) supplierDAO.getAllSuppliers();
-        orders = (ArrayList<Order>) orderDAO.getAllOrders();
-   
-        // If database is empty, add sample data
-        if (products.isEmpty() || suppliers.isEmpty()) {
-            addInitialSampleData();
-        }
-    }
+//    private void addSampleData() {
+//        ProductDAO productDAO = new ProductDAO();
+//        SupplierDAO supplierDAO = new SupplierDAO();
+//        OrderDAO orderDAO = new OrderDAO();
+//   
+//        products = (ArrayList<Product>) productDAO.getAllProducts();
+//        suppliers = (ArrayList<Supplier>) supplierDAO.getAllSuppliers();
+//        orders = (ArrayList<Order>) orderDAO.getAllOrders();
+//   
+//        // If database is empty, add sample data
+//        if (products.isEmpty() || suppliers.isEmpty()) {
+//            addInitialSampleData();
+//        }
+//    }
    
     private void addInitialSampleData() {
         ProductDAO productDAO = new ProductDAO();
