@@ -109,7 +109,7 @@ public List<Supplier> getAllSuppliers() {
     
     private List<String> getSupplierSpecialties(int id) {
         List<String> specialties = new ArrayList<>();
-        String sql = "SELECT specialty FROM supplier_specialties WHERE id = ?";
+        String sql = "SELECT specialty FROM supplier_specialties WHERE supplier_id = ?";
         
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
