@@ -1346,26 +1346,23 @@ public class MainFrame extends JFrame {
                     throw new IllegalArgumentException("Supplier name is required");
                 }
            
-                Supplier supplier = new Supplier(name, phone, email, address);
-           
                 SupplierDAO supplierDAO = new SupplierDAO();
-                System.out.println("Attempting to add supplier: " + name);
+                if (supplierDAO.getSupplierByName(name) != null) {
+                    throw new IllegalArgumentException("Supplier with name '" + name + "' already exists");
+                }
            
+                Supplier supplier = new Supplier(name, phone, email, address);
                 if (supplierDAO.addSupplier(supplier)) {
                     suppliers = (ArrayList<Supplier>) supplierDAO.getAllSuppliers();
-                    System.out.println("Total suppliers after reload: " + suppliers.size());
                     updateDisplay();
                     refreshSupplierPanel();
-                    JOptionPane.showMessageDialog(this,
-                        "Supplier added successfully!\nTotal suppliers: " + suppliers.size());
+                    JOptionPane.showMessageDialog(this, "Supplier added successfully!");
                 } else {
                     JOptionPane.showMessageDialog(this, "Error saving supplier to database!");
                 }
            
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage(),
-                    "Input Error", JOptionPane.ERROR_MESSAGE);
-                ex.printStackTrace();
+                JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage(), "Input Error", JOptionPane.ERROR_MESSAGE);
             }
         }
     }
@@ -1480,7 +1477,7 @@ public class MainFrame extends JFrame {
         }
     }
    
-    private void refreshSupplierPanel() {
+ private void refreshSupplierPanel() {
         if (tabbedPane.getComponentCount() > 2) {
             JPanel suppliersPanel = (JPanel) tabbedPane.getComponentAt(2);
             suppliersPanel.removeAll();

@@ -170,28 +170,39 @@ public class SupplierDAO {
         }
     }
     
-    public Supplier getSupplierByName(String name) {
+   public Supplier getSupplierByName(String name) {
         String sql = "SELECT * FROM suppliers WHERE name = ?";
-        
+       
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+           
             pstmt.setString(1, name);
             ResultSet rs = pstmt.executeQuery();
-            
+           
             if (rs.next()) {
-                return new Supplier(
+                Supplier supplier = new Supplier(
+                    rs.getInt("id"),
                     rs.getString("name"),
                     rs.getString("phone"),
                     rs.getString("email"),
-                    rs.getString("address")
+                    rs.getString("address"),
+                    rs.getDouble("reliability_rating"),
+                    rs.getBoolean("is_active"),
+                    rs.getInt("total_orders"),
+                    rs.getInt("orders_on_time")
                 );
+                List<String> specialties = getSupplierSpecialties(supplier.getId());
+                for (String specialty : specialties) {
+                    supplier.addSpecialty(specialty);
+                }
+                return supplier;
             }
-            
+           
         } catch (SQLException e) {
+            System.err.println("Error fetching supplier by name: " + e.getMessage());
             e.printStackTrace();
         }
-        
+       
         return null;
     }
 }
