@@ -756,37 +756,70 @@ public class MainFrame extends JFrame {
     }
    
     private JPanel createAnalyticsPanel() {
-        JPanel analyticsPanel = new JPanel(new BorderLayout());
-        analyticsPanel.setBackground(BACKGROUND_COLOR);
-       
-        // Header
-        JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setBackground(new Color(156, 39, 176));
-        headerPanel.setBorder(new EmptyBorder(20, 25, 20, 25));
-       
-        JLabel titleLabel = new JLabel("Business Analytics Dashboard");
-        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 18));
-        titleLabel.setForeground(Color.WHITE);
-       
-        headerPanel.add(titleLabel, BorderLayout.WEST);
-       
-        // Analytics content
-        JTextArea analyticsArea = new JTextArea();
-        analyticsArea.setEditable(false);
-        analyticsArea.setFont(new Font("Consolas", Font.PLAIN, 11));
-        analyticsArea.setBackground(Color.WHITE);
-        analyticsArea.setBorder(new EmptyBorder(20, 20, 20, 20));
-       
-        updateAnalyticsDisplay(analyticsArea);
-       
-        JScrollPane scrollPane = new JScrollPane(analyticsArea);
-        scrollPane.setBorder(new LineBorder(new Color(230, 230, 230), 1));
-       
-        analyticsPanel.add(headerPanel, BorderLayout.NORTH);
-        analyticsPanel.add(scrollPane, BorderLayout.CENTER);
-       
-        return analyticsPanel;
-    }
+    JPanel analyticsPanel = new JPanel(new BorderLayout());
+    analyticsPanel.setBackground(BACKGROUND_COLOR);
+    
+    // Header
+    JPanel headerPanel = new JPanel(new BorderLayout());
+    headerPanel.setBackground(new Color(156, 39, 176));
+    headerPanel.setBorder(new EmptyBorder(20, 25, 20, 25));
+    
+    JLabel titleLabel = new JLabel("Business Analytics Dashboard");
+    titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 18));
+    titleLabel.setForeground(Color.WHITE);
+    
+    // ADD: Refresh button
+    JButton refreshBtn = createModernButton("Refresh", Color.WHITE, 100, 30);
+    refreshBtn.setForeground(new Color(156, 39, 176));
+    refreshBtn.addActionListener(e -> {
+        // Reload data from database
+        reloadAllData();
+        // Update the analytics display
+        JPanel panel = (JPanel) tabbedPane.getComponentAt(3);
+        JScrollPane scroll = (JScrollPane) panel.getComponent(1);
+        JTextArea area = (JTextArea) scroll.getViewport().getView();
+        updateAnalyticsDisplay(area);
+    });
+    
+    JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+    rightPanel.setOpaque(false);
+    rightPanel.add(refreshBtn);
+    
+    headerPanel.add(titleLabel, BorderLayout.WEST);
+    headerPanel.add(rightPanel, BorderLayout.EAST);
+    
+    // Analytics content
+    JTextArea analyticsArea = new JTextArea();
+    analyticsArea.setEditable(false);
+    analyticsArea.setFont(new Font("Consolas", Font.PLAIN, 11));
+    analyticsArea.setBackground(Color.WHITE);
+    analyticsArea.setBorder(new EmptyBorder(20, 20, 20, 20));
+    
+    updateAnalyticsDisplay(analyticsArea);
+    
+    JScrollPane scrollPane = new JScrollPane(analyticsArea);
+    scrollPane.setBorder(new LineBorder(new Color(230, 230, 230), 1));
+    
+    analyticsPanel.add(headerPanel, BorderLayout.NORTH);
+    analyticsPanel.add(scrollPane, BorderLayout.CENTER);
+    
+    return analyticsPanel;
+}
+
+// ADD this new method to reload all data
+private void reloadAllData() {
+    ProductDAO productDAO = new ProductDAO();
+    SupplierDAO supplierDAO = new SupplierDAO();
+    OrderDAO orderDAO = new OrderDAO();
+    
+    products = (ArrayList<Product>) productDAO.getAllProducts();
+    suppliers = (ArrayList<Supplier>) supplierDAO.getAllSuppliers();
+    orders = (ArrayList<Order>) orderDAO.getAllOrders();
+    
+    System.out.println("Data reloaded - Products: " + products.size() + 
+                       ", Suppliers: " + suppliers.size() + 
+                       ", Orders: " + orders.size());
+}
    
     private void updateAnalyticsDisplay(JTextArea analyticsArea) {
         StringBuilder analytics = new StringBuilder();
@@ -1530,19 +1563,20 @@ public class MainFrame extends JFrame {
         suppliers = (ArrayList<Supplier>) supplierDAO.getAllSuppliers();
     }
    
-    private void updateDisplay() {
-        tableModel.fireTableDataChanged();
-        orderTableModel.fireTableDataChanged();
-        updateStatusPanel();
-       
-        // Update analytics if it's the current tab
-        if (tabbedPane.getSelectedIndex() == 3) {
-            JPanel analyticsPanel = (JPanel) tabbedPane.getComponentAt(3);
-            JScrollPane scrollPane = (JScrollPane) analyticsPanel.getComponent(1);
-            JTextArea analyticsArea = (JTextArea) scrollPane.getViewport().getView();
-            updateAnalyticsDisplay(analyticsArea);
-        }
+private void updateDisplay() {
+    tableModel.fireTableDataChanged();
+    orderTableModel.fireTableDataChanged();
+    updateStatusPanel();
+    
+    // ALWAYS reload analytics when switching to that tab
+    if (tabbedPane.getSelectedIndex() == 3) {
+        reloadAllData(); // Reload fresh data
+        JPanel analyticsPanel = (JPanel) tabbedPane.getComponentAt(3);
+        JScrollPane scrollPane = (JScrollPane) analyticsPanel.getComponent(1);
+        JTextArea analyticsArea = (JTextArea) scrollPane.getViewport().getView();
+        updateAnalyticsDisplay(analyticsArea);
     }
+}
    
  private void refreshSupplierPanel() {
         if (tabbedPane.getComponentCount() > 2) {
