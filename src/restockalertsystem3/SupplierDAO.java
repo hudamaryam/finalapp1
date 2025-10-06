@@ -109,7 +109,7 @@ public class SupplierDAO {
                 );
                 
                 // Load specialties (as this still requires a separate call)
-                List<String> specialties = getSupplierSpecialties(supplier.getId()); 
+                List<String> specialties = getSupplierSpecialties(conn, supplier.getId()); 
                 for (String specialty : specialties) {
                     supplier.addSpecialty(specialty);
                 }
@@ -124,12 +124,12 @@ public class SupplierDAO {
         return suppliers;
     }
     
-    private List<String> getSupplierSpecialties(int id) {
+    private List<String> getSupplierSpecialties(Connection conn,int id) {
         List<String> specialties = new ArrayList<>();
         String sql = "SELECT specialty FROM supplier_specialties WHERE supplier_id = ?";
         
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        
+           try(PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
             pstmt.setInt(1, id);
             ResultSet rs = pstmt.executeQuery();
@@ -191,7 +191,7 @@ public class SupplierDAO {
                     rs.getInt("total_orders"),
                     rs.getInt("orders_on_time")
                 );
-                List<String> specialties = getSupplierSpecialties(supplier.getId());
+                List<String> specialties = getSupplierSpecialties(conn, supplier.getId());
                 for (String specialty : specialties) {
                     supplier.addSpecialty(specialty);
                 }
