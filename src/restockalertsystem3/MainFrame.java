@@ -1426,6 +1426,7 @@ private void reloadAllData() {
                 
                 // Switch to supplier tab to show the new supplier
                 tabbedPane.setSelectedIndex(2);
+                refreshSupplierPanel();
                 
                 JOptionPane.showMessageDialog(this, 
                     "Supplier '" + name + "' added successfully!", 
