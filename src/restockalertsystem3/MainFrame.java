@@ -60,6 +60,29 @@ public class MainFrame extends JFrame {
         add(createHeaderPanel(), BorderLayout.NORTH);
         add(createMainPanel(), BorderLayout.CENTER);
         add(createStatusPanel(), BorderLayout.SOUTH);
+          tabbedPane = new JTabbedPane();
+    tabbedPane.setFont(new Font("Segoe UI", Font.BOLD, 12));
+    tabbedPane.setBackground(CARD_COLOR);
+    
+    // ADD THIS: Auto-refresh when switching to supplier tab
+    tabbedPane.addChangeListener(e -> {
+        int selectedIndex = tabbedPane.getSelectedIndex();
+        System.out.println("Tab changed to index: " + selectedIndex);
+        
+        if (selectedIndex == 2) { // Suppliers tab
+            // Reload from database to ensure sync
+            SupplierDAO supplierDAO = new SupplierDAO();
+            suppliers = (ArrayList<Supplier>) supplierDAO.getAllSuppliers();
+            refreshSupplierPanel();
+            System.out.println("Supplier tab activated. Count: " + suppliers.size());
+        } else if (selectedIndex == 3) { // Analytics tab
+            reloadAllData();
+            JPanel analyticsPanel = (JPanel) tabbedPane.getComponentAt(3);
+            JScrollPane scrollPane = (JScrollPane) analyticsPanel.getComponent(1);
+            JTextArea analyticsArea = (JTextArea) scrollPane.getViewport().getView();
+            updateAnalyticsDisplay(analyticsArea);
+        }
+    });
     }
    
     private JPanel createHeaderPanel() {
