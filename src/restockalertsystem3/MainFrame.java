@@ -1351,54 +1351,79 @@ private void reloadAllData() {
     }
    
     private void addSupplier() {
-        JTextField nameField = new JTextField(15);
-        JTextField phoneField = new JTextField(15);
-        JTextField emailField = new JTextField(15);
-        JTextField addressField = new JTextField(15);
-   
-        JPanel panel = new JPanel(new GridLayout(4, 2, 5, 5));
-        panel.add(new JLabel("Supplier Name:"));
-        panel.add(nameField);
-        panel.add(new JLabel("Phone:"));
-        panel.add(phoneField);
-        panel.add(new JLabel("Email:"));
-        panel.add(emailField);
-        panel.add(new JLabel("Address:"));
-        panel.add(addressField);
-   
-        int result = JOptionPane.showConfirmDialog(this, panel, "Add New Supplier", JOptionPane.OK_CANCEL_OPTION);
-   
-        if (result == JOptionPane.OK_OPTION) {
-            try {
-                String name = nameField.getText().trim();
-                String phone = phoneField.getText().trim();
-                String email = emailField.getText().trim();
-                String address = addressField.getText().trim();
-           
-                if (name.isEmpty()) {
-                    throw new IllegalArgumentException("Supplier name is required");
-                }
-           
-                SupplierDAO supplierDAO = new SupplierDAO();
-                if (supplierDAO.getSupplierByName(name) != null) {
-                    throw new IllegalArgumentException("Supplier with name '" + name + "' already exists");
-                }
-           
-                Supplier supplier = new Supplier(name, phone, email, address);
-                if (supplierDAO.addSupplier(supplier)) {
-                    suppliers = (ArrayList<Supplier>) supplierDAO.getAllSuppliers();
-                    updateDisplay();
-                    refreshSupplierPanel();
-                    JOptionPane.showMessageDialog(this, "Supplier added successfully!");
-                } else {
-                    JOptionPane.showMessageDialog(this, "Error saving supplier to database!");
-                }
-           
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage(), "Input Error", JOptionPane.ERROR_MESSAGE);
+    JTextField nameField = new JTextField(15);
+    JTextField phoneField = new JTextField(15);
+    JTextField emailField = new JTextField(15);
+    JTextField addressField = new JTextField(15);
+
+    JPanel panel = new JPanel(new GridLayout(4, 2, 5, 5));
+    panel.add(new JLabel("Supplier Name:"));
+    panel.add(nameField);
+    panel.add(new JLabel("Phone:"));
+    panel.add(phoneField);
+    panel.add(new JLabel("Email:"));
+    panel.add(emailField);
+    panel.add(new JLabel("Address:"));
+    panel.add(addressField);
+
+    int result = JOptionPane.showConfirmDialog(this, panel, "Add New Supplier", JOptionPane.OK_CANCEL_OPTION);
+
+    if (result == JOptionPane.OK_OPTION) {
+        try {
+            String name = nameField.getText().trim();
+            String phone = phoneField.getText().trim();
+            String email = emailField.getText().trim();
+            String address = addressField.getText().trim();
+        
+            if (name.isEmpty()) {
+                throw new IllegalArgumentException("Supplier name is required");
             }
+        
+            SupplierDAO supplierDAO = new SupplierDAO();
+            
+            // Check for duplicates
+            if (supplierDAO.getSupplierByName(name) != null) {
+                throw new IllegalArgumentException("Supplier with name '" + name + "' already exists");
+            }
+        
+            Supplier supplier = new Supplier(name, phone, email, address);
+            
+            if (supplierDAO.addSupplier(supplier)) {
+                // CRITICAL: Reload suppliers from database to get the complete list with IDs
+                suppliers = (ArrayList<Supplier>) supplierDAO.getAllSuppliers();
+                
+                System.out.println("✅ Supplier added successfully!");
+                System.out.println("Total suppliers in memory: " + suppliers.size());
+                
+                // Force refresh the supplier panel
+                refreshSupplierPanel();
+                
+                // Update other displays
+                updateDisplay();
+                
+                // Switch to supplier tab to show the new supplier
+                tabbedPane.setSelectedIndex(2);
+                
+                JOptionPane.showMessageDialog(this, 
+                    "Supplier '" + name + "' added successfully!", 
+                    "Success", 
+                    JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                JOptionPane.showMessageDialog(this, 
+                    "Error saving supplier to database!", 
+                    "Database Error", 
+                    JOptionPane.ERROR_MESSAGE);
+            }
+        
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, 
+                "Error: " + ex.getMessage(), 
+                "Input Error", 
+                JOptionPane.ERROR_MESSAGE);
+            ex.printStackTrace();
         }
     }
+}
    
    private void editSupplier() {
         if (suppliers.isEmpty()) {
@@ -1568,8 +1593,14 @@ private void updateDisplay() {
     orderTableModel.fireTableDataChanged();
     updateStatusPanel();
     
+    // Refresh supplier panel if we're on that tab
+    int selectedTab = tabbedPane.getSelectedIndex();
+    if (selectedTab == 2) {
+        refreshSupplierPanel();
+    }
+    
     // ALWAYS reload analytics when switching to that tab
-    if (tabbedPane.getSelectedIndex() == 3) {
+    if (selectedTab == 3) {
         reloadAllData(); // Reload fresh data
         JPanel analyticsPanel = (JPanel) tabbedPane.getComponentAt(3);
         JScrollPane scrollPane = (JScrollPane) analyticsPanel.getComponent(1);
@@ -1577,19 +1608,57 @@ private void updateDisplay() {
         updateAnalyticsDisplay(analyticsArea);
     }
 }
+
+// ADD this debug method to help troubleshoot:
+
+private void debugSupplierState() {
+    System.out.println("\n=== SUPPLIER DEBUG INFO ===");
+    System.out.println("Suppliers in memory: " + suppliers.size());
+    
+    SupplierDAO dao = new SupplierDAO();
+    List<Supplier> dbSuppliers = dao.getAllSuppliers();
+    System.out.println("Suppliers in database: " + dbSuppliers.size());
+    
+    System.out.println("\nMemory suppliers:");
+    for (Supplier s : suppliers) {
+        System.out.println("  - " + s.getName() + " (ID: " + s.getId() + ")");
+    }
+    
+    System.out.println("\nDatabase suppliers:");
+    for (Supplier s : dbSuppliers) {
+        System.out.println("  - " + s.getName() + " (ID: " + s.getId() + ")");
+    }
+    System.out.println("=========================\n");
+}
    
  private void refreshSupplierPanel() {
-        if (tabbedPane.getComponentCount() > 2) {
-            JPanel suppliersPanel = (JPanel) tabbedPane.getComponentAt(2);
-            suppliersPanel.removeAll();
-            suppliersPanel.setLayout(new BorderLayout(10, 10));
-            suppliersPanel.setBackground(BACKGROUND_COLOR);
-            suppliersPanel.add(createSupplierControlPanel(), BorderLayout.NORTH);
-            suppliersPanel.add(createSupplierInfoPanel(), BorderLayout.CENTER);
-            suppliersPanel.revalidate();
-            suppliersPanel.repaint();
-        }
+    System.out.println("🔄 Refreshing supplier panel. Suppliers count: " + suppliers.size());
+    
+    // Make sure we're working with the Suppliers tab (index 2)
+    if (tabbedPane.getComponentCount() > 2) {
+        JPanel suppliersPanel = (JPanel) tabbedPane.getComponentAt(2);
+        
+        // Clear everything
+        suppliersPanel.removeAll();
+        
+        // Recreate layout
+        suppliersPanel.setLayout(new BorderLayout(10, 10));
+        suppliersPanel.setBackground(BACKGROUND_COLOR);
+        
+        // Add fresh components
+        suppliersPanel.add(createSupplierControlPanel(), BorderLayout.NORTH);
+        suppliersPanel.add(createSupplierInfoPanel(), BorderLayout.CENTER);
+        
+        // Force UI update
+        suppliersPanel.revalidate();
+        suppliersPanel.repaint();
+        
+        System.out.println("✅ Supplier panel refreshed");
+    } else {
+        System.err.println("❌ Supplier tab not found!");
     }
+}
+
    
     private void updateStatusPanel() {
         int totalProducts = products.size();
