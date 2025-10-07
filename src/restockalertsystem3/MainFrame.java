@@ -1,12 +1,24 @@
 package restockalertsystem3;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
 import javax.swing.*;
 import javax.swing.table.*;
 import javax.swing.border.*;
-import java.awt.*;
+
 import java.awt.event.*;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.time.LocalDate;
+import java.util.List;
 
 public class MainFrame extends JFrame {
     private ArrayList<Product> products = new ArrayList<>();
@@ -22,6 +34,7 @@ public class MainFrame extends JFrame {
     private JTextField searchField;
     private JComboBox<String> categoryFilter;
     private JTabbedPane tabbedPane;
+    private JTextArea analyticsArea;
    
     // Color scheme
     private static final Color PRIMARY_COLOR = new Color(33, 150, 243);
@@ -401,7 +414,7 @@ public class MainFrame extends JFrame {
             emptyPanel.add(emptyIcon, gbc);
        
             gbc.gridy = 1;
-            JLabel emptyTitle = new JLabel("No Suppliers Registered");
+            JLabel emptyTitle = new JLabel("Suppliers Registered");
             emptyTitle.setFont(new Font("Segoe UI", Font.BOLD, 18));
             emptyTitle.setForeground(TEXT_PRIMARY);
             emptyPanel.add(emptyTitle, gbc);
@@ -414,7 +427,7 @@ public class MainFrame extends JFrame {
        
             gbc.gridy = 3;
             gbc.insets = new Insets(20, 20, 20, 20);
-            JButton addFirstSupplierBtn = createModernButton("Add Your First Supplier", SECONDARY_COLOR, 200, 40);
+            JButton addFirstSupplierBtn = createModernButton("Add Supplier", SECONDARY_COLOR, 200, 40);
             addFirstSupplierBtn.addActionListener(e -> addSupplier());
             emptyPanel.add(addFirstSupplierBtn, gbc);
        
@@ -778,7 +791,10 @@ public class MainFrame extends JFrame {
         }
     }
    
-    private JPanel createAnalyticsPanel() {
+    // ADD this field at the class level to store reference to analytics area
+private JTextArea analyticsTextArea;
+
+private JPanel createAnalyticsPanel() {
     JPanel analyticsPanel = new JPanel(new BorderLayout());
     analyticsPanel.setBackground(BACKGROUND_COLOR);
     
@@ -791,17 +807,26 @@ public class MainFrame extends JFrame {
     titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 18));
     titleLabel.setForeground(Color.WHITE);
     
-    // ADD: Refresh button
+    // Analytics content - CREATE THIS FIRST
+    analyticsTextArea = new JTextArea();
+    analyticsTextArea.setEditable(false);
+    analyticsTextArea.setFont(new Font("Consolas", Font.PLAIN, 11));
+    analyticsTextArea.setBackground(Color.WHITE);
+    analyticsTextArea.setBorder(new EmptyBorder(20, 20, 20, 20));
+    
+    // Refresh button - NOW it can reference analyticsTextArea
     JButton refreshBtn = createModernButton("Refresh", Color.WHITE, 100, 30);
     refreshBtn.setForeground(new Color(156, 39, 176));
     refreshBtn.addActionListener(e -> {
+        System.out.println("Refresh button clicked!");
+        
         // Reload data from database
         reloadAllData();
+        
         // Update the analytics display
-        JPanel panel = (JPanel) tabbedPane.getComponentAt(3);
-        JScrollPane scroll = (JScrollPane) panel.getComponent(1);
-        JTextArea area = (JTextArea) scroll.getViewport().getView();
-        updateAnalyticsDisplay(area);
+        updateAnalyticsDisplay(analyticsTextArea);
+        
+        System.out.println("Analytics display updated!");
     });
     
     JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
@@ -811,16 +836,13 @@ public class MainFrame extends JFrame {
     headerPanel.add(titleLabel, BorderLayout.WEST);
     headerPanel.add(rightPanel, BorderLayout.EAST);
     
-    // Analytics content
-    JTextArea analyticsArea = new JTextArea();
-    analyticsArea.setEditable(false);
-    analyticsArea.setFont(new Font("Consolas", Font.PLAIN, 11));
-    analyticsArea.setBackground(Color.WHITE);
-    analyticsArea.setBorder(new EmptyBorder(20, 20, 20, 20));
+    // Initial load - ENSURE data is loaded first
+    if (products == null || suppliers == null || orders == null) {
+        reloadAllData();
+    }
+    updateAnalyticsDisplay(analyticsTextArea);
     
-    updateAnalyticsDisplay(analyticsArea);
-    
-    JScrollPane scrollPane = new JScrollPane(analyticsArea);
+    JScrollPane scrollPane = new JScrollPane(analyticsTextArea);
     scrollPane.setBorder(new LineBorder(new Color(230, 230, 230), 1));
     
     analyticsPanel.add(headerPanel, BorderLayout.NORTH);
@@ -829,90 +851,150 @@ public class MainFrame extends JFrame {
     return analyticsPanel;
 }
 
-// ADD this new method to reload all data
+// Reload all data from database
 private void reloadAllData() {
-    ProductDAO productDAO = new ProductDAO();
-    SupplierDAO supplierDAO = new SupplierDAO();
-    OrderDAO orderDAO = new OrderDAO();
-    
-    products = (ArrayList<Product>) productDAO.getAllProducts();
-    suppliers = (ArrayList<Supplier>) supplierDAO.getAllSuppliers();
-    orders = (ArrayList<Order>) orderDAO.getAllOrders();
-    
-    System.out.println("Data reloaded - Products: " + products.size() + 
-                       ", Suppliers: " + suppliers.size() + 
-                       ", Orders: " + orders.size());
+    try {
+        ProductDAO productDAO = new ProductDAO();
+        SupplierDAO supplierDAO = new SupplierDAO();
+        OrderDAO orderDAO = new OrderDAO();
+        
+        List<Product> loadedProducts = productDAO.getAllProducts();
+        List<Supplier> loadedSuppliers = supplierDAO.getAllSuppliers();
+        List<Order> loadedOrders = orderDAO.getAllOrders();
+        
+        // Initialize if null
+        if (products == null) products = new ArrayList<>();
+        if (suppliers == null) suppliers = new ArrayList<>();
+        if (orders == null) orders = new ArrayList<>();
+        
+        // Clear and reload
+        products.clear();
+        suppliers.clear();
+        orders.clear();
+        
+        if (loadedProducts != null) products.addAll(loadedProducts);
+        if (loadedSuppliers != null) suppliers.addAll(loadedSuppliers);
+        if (loadedOrders != null) orders.addAll(loadedOrders);
+        
+        System.out.println("=== Data Reloaded Successfully ===");
+        System.out.println("Products: " + products.size());
+        System.out.println("Suppliers: " + suppliers.size());
+        System.out.println("Orders: " + orders.size());
+        
+        // Debug: Print first product if exists
+        if (!products.isEmpty()) {
+            Product p = products.get(0);
+            System.out.println("Sample Product: " + p.getName() + 
+                             " | Qty: " + p.getQuantity() + 
+                             " | Price: $" + p.getPrice() +
+                             " | Sold: " + p.getSoldCount() +
+                             " | Revenue: $" + p.getTotalRevenue());
+        }
+        
+    } catch (Exception ex) {
+        System.err.println("Error reloading data: " + ex.getMessage());
+        ex.printStackTrace();
+    }
 }
    
-    private void updateAnalyticsDisplay(JTextArea analyticsArea) {
+private void updateAnalyticsDisplay(JTextArea analyticsArea) {
+    try {
         StringBuilder analytics = new StringBuilder();
-       
+        
+        // Ensure data is initialized
+        if (products == null) products = new ArrayList<>();
+        if (suppliers == null) suppliers = new ArrayList<>();
+        if (orders == null) orders = new ArrayList<>();
+        
         analytics.append("📊 COMPREHENSIVE BUSINESS ANALYTICS\n");
         analytics.append("═".repeat(80)).append("\n\n");
-       
+        
         // Inventory Analytics
         analytics.append("📦 INVENTORY METRICS\n");
         analytics.append("─".repeat(50)).append("\n");
         int totalProducts = products.size();
         int totalStock = products.stream().mapToInt(Product::getQuantity).sum();
         long lowStockCount = products.stream().filter(Product::isLowStock).count();
-        double totalInventoryValue = products.stream().mapToDouble(p -> p.getQuantity() * p.getPrice()).sum();
-       
+        double totalInventoryValue = products.stream()
+            .mapToDouble(p -> p.getQuantity() * p.getPrice())
+            .sum();
+        
         analytics.append(String.format("Total Products: %15d\n", totalProducts));
         analytics.append(String.format("Total Stock Units: %11d\n", totalStock));
         analytics.append(String.format("Low Stock Alerts: %12d\n", lowStockCount));
         analytics.append(String.format("Total Inventory Value: $%8.2f\n\n", totalInventoryValue));
-       
+        
         // Sales Analytics
         analytics.append("💰 SALES PERFORMANCE\n");
         analytics.append("─".repeat(50)).append("\n");
         int totalSold = products.stream().mapToInt(Product::getSoldCount).sum();
         double totalRevenue = products.stream().mapToDouble(Product::getTotalRevenue).sum();
         double avgRevenue = products.isEmpty() ? 0 : totalRevenue / totalProducts;
-       
+        
         analytics.append(String.format("Total Units Sold: %12d\n", totalSold));
         analytics.append(String.format("Total Revenue: $%15.2f\n", totalRevenue));
         analytics.append(String.format("Avg Revenue/Product: $%8.2f\n\n", avgRevenue));
-       
+        
         // Order Analytics
         analytics.append("🚛 ORDER MANAGEMENT\n");
         analytics.append("─".repeat(50)).append("\n");
         int totalOrders = orders.size();
-        long pendingOrders = orders.stream().filter(o -> o.getStatus() == Order.OrderStatus.PENDING).count();
-        long deliveredOrders = orders.stream().filter(o -> o.getStatus() == Order.OrderStatus.DELIVERED).count();
+        long pendingOrders = orders.stream()
+            .filter(o -> o.getStatus() == Order.OrderStatus.PENDING)
+            .count();
+        long deliveredOrders = orders.stream()
+            .filter(o -> o.getStatus() == Order.OrderStatus.DELIVERED)
+            .count();
         double totalOrderValue = orders.stream().mapToDouble(Order::getTotalCost).sum();
-       
+        
         analytics.append(String.format("Total Orders: %16d\n", totalOrders));
         analytics.append(String.format("Pending Orders: %13d\n", pendingOrders));
         analytics.append(String.format("Delivered Orders: %11d\n", deliveredOrders));
         analytics.append(String.format("Total Order Value: $%9.2f\n\n", totalOrderValue));
-       
+        
         // Supplier Analytics
         analytics.append("🏪 SUPPLIER PERFORMANCE\n");
         analytics.append("─".repeat(50)).append("\n");
         int totalSuppliers = suppliers.size();
         int activeSuppliers = (int) suppliers.stream().filter(Supplier::isActive).count();
-        double avgRating = suppliers.isEmpty() ? 0 : suppliers.stream().mapToDouble(Supplier::getReliabilityRating).average().orElse(0);
-       
+        double avgRating = suppliers.isEmpty() ? 0 : 
+            suppliers.stream().mapToDouble(Supplier::getReliabilityRating).average().orElse(0);
+        
         analytics.append(String.format("Total Suppliers: %13d\n", totalSuppliers));
         analytics.append(String.format("Active Suppliers: %12d\n", activeSuppliers));
         analytics.append(String.format("Average Rating: %13.1f/5.0\n\n", avgRating));
-       
-        // Top performers
+        
+        // Top performers - CRITICAL: Use a COPY to avoid modifying original list
         if (!products.isEmpty()) {
             analytics.append("🏆 TOP PERFORMERS\n");
             analytics.append("─".repeat(50)).append("\n");
-           
-            products.sort((p1, p2) -> Double.compare(p2.getTotalRevenue(), p1.getTotalRevenue()));
+            
+            // Create a copy for sorting
+            List<Product> sortedProducts = new ArrayList<>(products);
+            sortedProducts.sort((p1, p2) -> Double.compare(p2.getTotalRevenue(), p1.getTotalRevenue()));
+            
             analytics.append("Top 3 Products by Revenue:\n");
-            for (int i = 0; i < Math.min(3, products.size()); i++) {
-                Product p = products.get(i);
-                analytics.append(String.format("%d. %-20s $%.2f\n", i + 1, p.getName(), p.getTotalRevenue()));
+            for (int i = 0; i < Math.min(3, sortedProducts.size()); i++) {
+                Product p = sortedProducts.get(i);
+                analytics.append(String.format("%d. %-20s $%.2f\n", 
+                    i + 1, p.getName(), p.getTotalRevenue()));
             }
         }
-       
+        
+        analytics.append("\n");
+        analytics.append("Last Updated: " + java.time.LocalDateTime.now().format(
+            java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+        
         analyticsArea.setText(analytics.toString());
+        
+        System.out.println("Analytics display updated successfully!");
+        
+    } catch (Exception ex) {
+        System.err.println("Error updating analytics: " + ex.getMessage());
+        ex.printStackTrace();
+        analyticsArea.setText("Error loading analytics: " + ex.getMessage());
     }
+}
    
     private void styleTable(JTable table) {
         table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
@@ -1414,20 +1496,21 @@ private void reloadAllData() {
             if (supplierDAO.addSupplier(supplier)) {
                 // CRITICAL: Reload suppliers from database to get the complete list with IDs
                 suppliers = (ArrayList<Supplier>) supplierDAO.getAllSuppliers();
+                debugSupplierState();
                 
                 System.out.println("✅ Supplier added successfully!");
                 System.out.println("Total suppliers in memory: " + suppliers.size());
                 
                 // Force refresh the supplier panel
-                refreshSupplierPanel();
+                
                 
                 // Update other displays
                 updateDisplay();
                 
                 // Switch to supplier tab to show the new supplier
-                tabbedPane.setSelectedIndex(2);
+                if (tabbedPane.getTabCount() > 2) {
                 refreshSupplierPanel();
-                
+                }
                 JOptionPane.showMessageDialog(this, 
                     "Supplier '" + name + "' added successfully!", 
                     "Success", 
